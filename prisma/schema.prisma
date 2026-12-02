@@ -1,0 +1,315 @@
+// X Creator Community & Engagement Network: data model.
+// Verified X metrics live in XAccountVerification and are only ever written by the
+// verification pipeline (src/server/verification.ts), never by user-facing forms.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  MEMBER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum VerificationTrigger {
+  REGISTRATION
+  SIGN_IN
+  REVERIFICATION
+  ADMIN_DECISION
+  GROUP_OVERRIDE
+}
+
+enum PostCategory {
+  GENERAL
+  AI_TECH
+  BUSINESS
+  CRYPTO_WEB3
+  MARKETING
+  CREATOR_ECONOMY
+  FINANCE
+  LIFESTYLE
+  NEWS
+  OTHER
+}
+
+enum DiscussionKind {
+  DISCUSSION
+  INTRODUCTION
+}
+
+enum NotificationType {
+  VERIFICATION_APPROVED
+  VERIFICATION_REJECTED
+  VERIFICATION_PENDING
+  GROUP_CHANGED
+  COMMENT_ON_POST
+  COMMENT_ON_DISCUSSION
+  CONTENT_REMOVED
+  ACCOUNT_SUSPENDED
+  ACCOUNT_RESTORED
+  REPORT_RESOLVED
+  SYSTEM
+}
+
+enum ReportTargetType {
+  POST
+  COMMENT
+  DISCUSSION
+  USER
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+enum AdminActionType {
+  APPROVE
+  REJECT
+  SUSPEND
+  UNSUSPEND
+  GROUP_OVERRIDE
+  CLEAR_GROUP_OVERRIDE
+  REVERIFY
+  REMOVE_POST
+  REMOVE_COMMENT
+  REMOVE_DISCUSSION
+  RESOLVE_REPORT
+  DISMISS_REPORT
+}
+
+model User {
+  id                 String             @id @default(cuid())
+  xUserId            String             @unique // duplicate-account protection: one row per X account
+  username           String             @unique // X handle, stored lowercase
+  displayName        String
+  avatarUrl          String?
+  xBio               String?
+  role               Role               @default(MEMBER)
+  status             AccountStatus      @default(ACTIVE)
+  verificationStatus VerificationStatus @default(PENDING)
+  decidedByAdmin     Boolean            @default(false)
+  groupId            Int?
+  group              MembershipGroup?   @relation(fields: [groupId], references: [id])
+  groupOverride      Boolean            @default(false)
+
+  // Member-editable profile fields (never metrics)
+  headline        String?
+  niche           PostCategory?
+  showInDirectory Boolean       @default(true)
+  showMetrics     Boolean       @default(true)
+
+  lastVerifiedAt DateTime?
+  lastSeenAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  verification        XAccountVerification?
+  verificationHistory VerificationHistory[] @relation("HistorySubject")
+  historyActions      VerificationHistory[] @relation("HistoryActor")
+  posts               Post[]
+  discussions         Discussion[]
+  comments            Comment[]
+  notifications       Notification[]
+  reportsFiled        Report[]              @relation("Reporter")
+  reportsAgainst      Report[]              @relation("ReportedUser")
+  reportsResolved     Report[]              @relation("Resolver")
+  adminActions        AdminAction[]         @relation("AdminActor")
+  adminActionsAgainst AdminAction[]         @relation("AdminTargetUser")
+
+  @@index([verificationStatus])
+  @@index([groupId])
+  @@index([createdAt])
+}
+
+// Latest verified snapshot of the member's X account (one per user).
+model XAccountVerification {
+  id               String             @id @default(cuid())
+  userId           String             @unique
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  followersCount   Int?
+  followingCount   Int?
+  tweetCount       Int?
+  listedCount      Int?
+  accountCreatedAt DateTime?
+  isProtected      Boolean?
+  isXVerified      Boolean?
+  avgViewsLast5    Int?
+  sampledPosts     Int                @default(0)
+  checks           Json // CheckResult[] from src/lib/eligibility.ts
+  status           VerificationStatus
+  reason           String?
+  needsAdminReview Boolean            @default(false)
+  source           String // "x_oauth" | "x_bearer" | "test" | "admin"
+  checkedAt        DateTime           @default(now())
+}
+
+model VerificationHistory {
+  id             String              @id @default(cuid())
+  userId         String
+  user           User                @relation("HistorySubject", fields: [userId], references: [id], onDelete: Cascade)
+  actorId        String?
+  actor          User?               @relation("HistoryActor", fields: [actorId], references: [id], onDelete: SetNull)
+  trigger        VerificationTrigger
+  status         VerificationStatus
+  previousStatus VerificationStatus?
+  groupId        Int?
+  previousGroup  Int?
+  followersCount Int?
+  avgViewsLast5  Int?
+  checks         Json?
+  reason         String?
+  createdAt      DateTime            @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+model MembershipGroup {
+  id           Int          @id // 1..4, fixed bands (see src/lib/groups.ts)
+  slug         String       @unique
+  name         String
+  minFollowers Int
+  maxFollowers Int?
+  description  String
+  guidelines   String
+  members      User[]
+  posts        Post[]
+  discussions  Discussion[]
+}
+
+model Post {
+  id            String           @id @default(cuid())
+  authorId      String
+  author        User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  groupId       Int?
+  group         MembershipGroup? @relation(fields: [groupId], references: [id])
+  xUrl          String
+  xPostId       String
+  content       String
+  category      PostCategory     @default(GENERAL)
+  metrics       Json? // { impressions, likes, reposts, replies, fetchedAt } when available
+  removed       Boolean          @default(false)
+  removedReason String?
+  createdAt     DateTime         @default(now())
+  comments      Comment[]
+  reports       Report[]
+
+  @@unique([authorId, xPostId])
+  @@index([createdAt])
+  @@index([groupId, createdAt])
+  @@index([category])
+}
+
+model Discussion {
+  id        String          @id @default(cuid())
+  groupId   Int
+  group     MembershipGroup @relation(fields: [groupId], references: [id])
+  authorId  String
+  author    User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  kind      DiscussionKind  @default(DISCUSSION)
+  title     String
+  body      String
+  removed   Boolean         @default(false)
+  createdAt DateTime        @default(now())
+  comments  Comment[]
+  reports   Report[]
+
+  @@index([groupId, kind, createdAt])
+}
+
+model Comment {
+  id           String      @id @default(cuid())
+  authorId     String
+  author       User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  postId       String?
+  post         Post?       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  discussionId String?
+  discussion   Discussion? @relation(fields: [discussionId], references: [id], onDelete: Cascade)
+  body         String
+  removed      Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+  reports      Report[]
+
+  @@index([postId, createdAt])
+  @@index([discussionId, createdAt])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, readAt, createdAt])
+}
+
+model Report {
+  id             String           @id @default(cuid())
+  reporterId     String
+  reporter       User             @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType     ReportTargetType
+  postId         String?
+  post           Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  commentId      String?
+  comment        Comment?         @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  discussionId   String?
+  discussion     Discussion?      @relation(fields: [discussionId], references: [id], onDelete: Cascade)
+  reportedUserId String?
+  reportedUser   User?            @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  reason         String
+  details        String?
+  status         ReportStatus     @default(OPEN)
+  resolvedById   String?
+  resolvedBy     User?            @relation("Resolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedAt     DateTime?
+  createdAt      DateTime         @default(now())
+
+  @@index([status, createdAt])
+}
+
+model AdminAction {
+  id           String          @id @default(cuid())
+  adminId      String?
+  admin        User?           @relation("AdminActor", fields: [adminId], references: [id], onDelete: SetNull)
+  type         AdminActionType
+  targetUserId String?
+  targetUser   User?           @relation("AdminTargetUser", fields: [targetUserId], references: [id], onDelete: SetNull)
+  targetId     String? // post / comment / discussion / report id
+  note         String?
+  metadata     Json?
+  createdAt    DateTime        @default(now())
+
+  @@index([createdAt])
+}
+
+// Sliding-window rate limiting shared by all app instances.
+model RateLimitHit {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}
