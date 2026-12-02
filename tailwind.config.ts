@@ -21,7 +21,7 @@ const config: Config = {
         accent: { DEFAULT: "#2457e6", soft: "#e8eefd" },
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
       },
       boxShadow: {
         card: "0 1px 2px rgba(17, 28, 61, 0.04), 0 4px 16px rgba(17, 28, 61, 0.06)",

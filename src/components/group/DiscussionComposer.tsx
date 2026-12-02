@@ -15,12 +15,12 @@ export function DiscussionComposer({ groupId, kind }: { groupId: number; kind: "
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setState({ loading: true });
-    const res = await apiFetch("/api/discussions", { body: { groupId, kind, title, body } });
+    const res = await apiFetch<{ discussion: { id: string } }>("/api/discussions", { body: { groupId, kind, title, body } });
     if (!res.ok) return setState({ loading: false, error: res.error });
     setBody("");
     if (!intro) setTitle("");
     setState({ loading: false });
-    router.refresh();
+    router.push(`/discussions/${res.data.discussion.id}`);
   }
 
   return (

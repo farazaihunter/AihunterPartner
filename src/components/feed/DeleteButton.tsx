@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useRefresh } from "@/lib/use-refresh";
 import { Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/client-fetch";
 
 export function DeleteButton({ url, label = "Delete", confirmText = "Delete this?", redirectTo }: { url: string; label?: string; confirmText?: string; redirectTo?: string }) {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const refresh = useRefresh();
   return (
     <button
       type="button"
@@ -19,7 +21,7 @@ export function DeleteButton({ url, label = "Delete", confirmText = "Delete this
         setLoading(false);
         if (!res.ok) return window.alert(res.error);
         if (redirectTo) router.push(redirectTo);
-        router.refresh();
+        refresh();
       }}
       className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-500 hover:bg-slate-100 hover:text-red-600 disabled:opacity-50"
     >

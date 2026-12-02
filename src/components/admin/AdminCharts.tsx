@@ -22,8 +22,8 @@ export function RegistrationsChart({ data }: { data: { date: string; registratio
           <XAxis dataKey="date" tickFormatter={(d: string) => d.slice(5)} tick={tick} axisLine={false} tickLine={false} interval={6} />
           <YAxis allowDecimals={false} tick={tick} axisLine={false} tickLine={false} />
           <Tooltip contentStyle={tooltipStyle} />
-          <Area type="monotone" dataKey="registrations" name="Registrations" stroke={BLUE} fill="url(#reg)" strokeWidth={2} />
-          <Area type="monotone" dataKey="approved" name="Approved" stroke={NAVY} fill="transparent" strokeWidth={2} />
+          <Area type="monotone" dataKey="registrations" name="Registrations" stroke={BLUE} fill="url(#reg)" strokeWidth={2} isAnimationActive={false} />
+          <Area type="monotone" dataKey="approved" name="Approved" stroke={NAVY} fill="transparent" strokeWidth={2} isAnimationActive={false} />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -39,7 +39,7 @@ export function GroupsChart({ data }: { data: { name: string; members: number }[
           <XAxis dataKey="short" tick={tick} axisLine={false} tickLine={false} />
           <YAxis allowDecimals={false} tick={tick} axisLine={false} tickLine={false} />
           <Tooltip contentStyle={tooltipStyle} />
-          <Bar dataKey="members" name="Members" fill={NAVY} radius={[8, 8, 0, 0]} />
+          <Bar dataKey="members" name="Members" fill={NAVY} radius={[8, 8, 0, 0]} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -59,7 +59,7 @@ export function StatusChart({ pending, approved, rejected }: { pending: number; 
       <div className="h-full flex-1">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie data={shown} dataKey="value" innerRadius="60%" outerRadius="85%" paddingAngle={2} stroke="none">
+            <Pie data={shown} dataKey="value" innerRadius="60%" outerRadius="85%" paddingAngle={2} stroke="none" isAnimationActive={false}>
               {shown.map((d, i) => (
                 <Cell key={i} fill={d.color} />
               ))}

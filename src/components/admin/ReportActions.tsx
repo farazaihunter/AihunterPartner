@@ -1,20 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRefresh } from "@/lib/use-refresh";
 import { apiFetch } from "@/lib/client-fetch";
 import { Button } from "../ui";
 
 export function ReportActions({ reportId, isUser }: { reportId: string; isUser: boolean }) {
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
+  const refresh = useRefresh();
   async function act(action: "resolve_remove" | "resolve_keep" | "dismiss") {
     setLoading(action);
     const res = await apiFetch(`/api/admin/reports/${reportId}`, { body: { action } });
     setLoading(null);
     if (!res.ok) return setError(res.error);
-    router.refresh();
+    refresh();
   }
   return (
     <div className="flex flex-col items-end gap-1">

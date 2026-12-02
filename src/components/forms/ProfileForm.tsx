@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRefresh } from "@/lib/use-refresh";
 import { CATEGORIES } from "@/lib/categories";
 import { apiFetch } from "@/lib/client-fetch";
 import { Alert, Button } from "../ui";
@@ -10,7 +10,7 @@ export function ProfileForm({ headline, niche }: { headline: string | null; nich
   const [h, setH] = useState(headline ?? "");
   const [n, setN] = useState(niche ?? "");
   const [state, setState] = useState<{ loading: boolean; error?: string; saved?: boolean }>({ loading: false });
-  const router = useRouter();
+  const refresh = useRefresh();
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -18,7 +18,7 @@ export function ProfileForm({ headline, niche }: { headline: string | null; nich
     const res = await apiFetch("/api/profile", { method: "PATCH", body: { headline: h || null, niche: n || null } });
     if (!res.ok) return setState({ loading: false, error: res.error });
     setState({ loading: false, saved: true });
-    router.refresh();
+    refresh();
   }
 
   return (

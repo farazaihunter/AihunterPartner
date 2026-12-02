@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRefresh } from "@/lib/use-refresh";
 import { GROUPS } from "@/lib/groups";
 import { apiFetch } from "@/lib/client-fetch";
 import { Button } from "../ui";
@@ -21,7 +21,7 @@ export function UserActions(p: Props) {
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [groupId, setGroupId] = useState<string>(String(p.groupId ?? p.suggestedGroupId ?? ""));
-  const router = useRouter();
+  const refresh = useRefresh();
 
   async function act(action: string, extra: Record<string, unknown> = {}) {
     if ((action === "reject" || action === "suspend") && !window.confirm(`${action === "reject" ? "Reject" : "Suspend"} @${p.username}?`)) return;
@@ -30,7 +30,7 @@ export function UserActions(p: Props) {
     const res = await apiFetch(`/api/admin/users/${p.userId}`, { body: { action, ...extra } });
     setLoading(null);
     if (!res.ok) return setError(res.error);
-    router.refresh();
+    refresh();
   }
 
   return (

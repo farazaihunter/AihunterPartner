@@ -17,12 +17,13 @@ export function PostComposer({ username }: { username: string }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setState({ loading: true });
-    const res = await apiFetch("/api/feed", { body: { xUrl, content, category } });
+    const res = await apiFetch<{ post: { id: string } }>("/api/feed", { body: { xUrl, content, category } });
     if (!res.ok) return setState({ loading: false, error: res.error });
     setXUrl("");
     setContent("");
     setState({ loading: false, ok: true });
-    router.refresh();
+    // Navigate to the new post: a fresh URL guarantees the server list re-renders with it highlighted.
+    router.push(`/feed?post=${res.data.post.id}`);
   }
 
   return (
