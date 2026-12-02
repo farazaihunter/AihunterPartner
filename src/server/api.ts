@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ZodError, type ZodType } from "zod";
+import { ZodError, type z, type ZodTypeAny } from "zod";
 import { canAccessAdmin, canAccessCommunity } from "@/lib/access";
 import { ApiError } from "./errors";
 import { getCurrentUser, type CurrentUser } from "./session";
@@ -42,7 +42,7 @@ export function assertSameOrigin(req: Request): void {
   if (originHost !== host) throw new ApiError(403, "Cross-origin request blocked");
 }
 
-export async function readJson<T>(req: Request, schema: ZodType<T>): Promise<T> {
+export async function readJson<S extends ZodTypeAny>(req: Request, schema: S): Promise<z.output<S>> {
   let body: unknown;
   try {
     body = await req.json();
